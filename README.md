@@ -40,5 +40,5 @@ Supabase Auth handles signup, login, Google and passwords. Setup steps are in `d
 | `src/pages/` | One file per page; `account/` has the parent account tabs |
 | `src/styles/` | `base.css` shared, `site.css` public pages, `flows.css` booking, login and account |
 
-When hosting, send every unknown path to `index.html` so links like `/book` open directly.
+`vercel.json` sends every page address to `index.html`, so `/book` opens directly and survives a refresh. Another host needs the same rule.
 # firstskill
