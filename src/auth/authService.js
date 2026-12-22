@@ -20,9 +20,13 @@ function check({ data, error }) {
 
 const callbackUrl = (next) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
+// Sent with every signup from this website. The database trigger handle_new_user() reads it and makes a
+// user_profiles row, never a counseller_profiles one. The website itself never inserts profiles.
+const SIGNUP_SOURCE = 'firstskill';
+
 /** Resolves to false when the email address must be confirmed before logging in. */
 export async function signUp({ fullName, email, password, next }) {
-  const options = { data: { signup_source: "firstskill",full_name: fullName }, emailRedirectTo: callbackUrl(next) };
+  const options = { data: { full_name: fullName, signup_source: SIGNUP_SOURCE }, emailRedirectTo: callbackUrl(next) };
   return Boolean(check(await client().auth.signUp({ email, password, options })).session);
 }
 
@@ -81,7 +85,15 @@ const toUser = (row, authUser) => ({
 
 /** The database creates the profile. If it can't be read, the login still works with the details Supabase Auth holds. */
 export async function loadProfile(authUser) {
-  const { data, error } = await client().from('user_profiles').select(COLUMNS).eq('id', authUser.id).maybeSingle();
+  const read = () => client().from('user_profiles').select(COLUMNS).eq('id', authUser.id).maybeSingle();
+  let { data, error } = await read();
+  if (!error && !data) {
+    // A Google signup can't send signup_source, so handle_new_user() made no row. The database makes it
+    // now, unless this is a counsellor's account: supabase/migrations/*_firstskill_signup_source.sql.
+    const made = await client().rpc('ensure_firstskill_profile');
+    if (made.error) console.error('Could not create user_profiles:', made.error);
+    else if (made.data) ({ data, error } = await read());
+  }
   if (error || !data) console.error('Could not read user_profiles:', error ?? 'no row for this account');
   return toUser(data ?? {}, authUser);
 }
