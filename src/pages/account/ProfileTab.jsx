@@ -153,11 +153,11 @@ function ChildCard() {
           <dl className="facts">
             <div><dt>Age</dt><dd>{c.age ? `${c.age} years` : 'Not added'}</dd></div>
             <div><dt>School / class</dt><dd>{c.school || 'Not added'}</dd></div>
-            <div><dt>Psychologist</dt><dd>{c.psychologist.name}</dd></div>
+            <div><dt>Psychologist</dt><dd>{c.psychologist.name}{c.psychologist.qualification && <span className="small muted" style={{ display: 'block' }}>{c.psychologist.qualification}</span>}</dd></div>
           </dl>
           <div className="ruled stack stack--sm">
             <p className="tiny faint">Concerns you shared{c.duration && ` · going on for ${c.duration}`}</p>
-            <div className="pills"><span className="tag tag--navy">{c.program.name}</span>{c.signs.map((s) => <span key={s} className="tag tag--peach">{s}</span>)}</div>
+            <div className="pills">{c.program.name && <span className="tag tag--navy">{c.program.name}</span>}{c.signs.map((s) => <span key={s} className="tag tag--peach">{s}</span>)}</div>
             {c.description && <p className="text" style={{ color: 'var(--ink)', whiteSpace: 'pre-line' }}>{c.description}</p>}
           </div>
           {editing && <EditChild child={c} onClose={() => setEditing(false)} onSaved={() => { state.reload(); reloadChildren(); }} />}

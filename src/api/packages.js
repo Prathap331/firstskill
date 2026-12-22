@@ -17,6 +17,8 @@ export async function loadPackages() {
     console.error('Could not read packages:', error);
     throw new ApiError(0, 'PACKAGES', 'We couldn’t load the packages. Please try again in a moment.');
   }
+  // Supabase answers [] both when there are no active packages and when its row-level security hides them.
+  if (!data.length) console.warn('No packages could be read. If the table has active rows, visitors aren’t allowed to read them: run supabase/migrations/20261221000001_packages_public_read.sql in the Supabase SQL Editor.');
   const unknown = [...new Set(data.map((row) => row.program))].filter((value) => !programIdOf(value));
   if (unknown.length) console.warn('These programs in the packages table aren’t on the website, so their packages are hidden:', unknown);
   return data.map((row) => ({

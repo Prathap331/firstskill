@@ -112,17 +112,22 @@ The website reads children and sessions from the Supabase table `bookings` (`id`
 // POST /bookings/create_booking
 {
   "HelpWith": "ADHD & attention",
-  "about": { "name": "Aarav", "symptoms": ["Trouble focusing"], "duration": "1–6 months", "concern_note": "…", "seenBefore": false }, // name and concern_note can be ""
+  "about": { "name": "Aarav", "age": 13, "symptoms": ["Trouble focusing"], "duration": "1–6 months", "concern_note": "…", "seenBefore": false }, // name and concern_note can be ""
   "psychologist": { "name": "…", "psychologistId": "<counseller_profiles.user_id>" },
   "time": { "from_time": "2026-12-23T16:00:00+05:30", "to_time": "2026-12-23T16:50:00+05:30" },
   "psychologist_id": "<counseller_profiles.user_id>",
-  "userId": "<Supabase user id>"
+  "user_id": "<Supabase user id>",
+  "userId": "<the same>" // the older name, sent too
 }
 ```
 
+**Save `about` in `bookings.about`** (a `jsonb` column), as it arrives. The database then adds the child to the `children` table, or updates them if that parent already has a child of the same name (capitals and spaces ignored), and sets `bookings.child_id`. See `supabase/migrations/20261223000000_children.sql`. Add `age: Optional[int]` to the `About` model, or the age is dropped.
+
+Until the backend saves `about`, the website does it: after `/bookings/create_booking` succeeds it calls the database function `save_booking_child(starts_at, counsellor_id, child)`, which finds that parent's booking by psychologist and start time, fills in `about` and so adds the child. See `supabase/migrations/20261224000000_save_booking_child.sql`. The account pages read children from the `children` table.
+
 While testing, `src/config/testing.js` holds the times shown for psychologists without `Availability`.
 
-**Still needed before taking real money:** the site only has the browser's word that a payment succeeded. The backend must check `razorpay_signature` with the key secret, or handle Razorpay's `payment.captured` webhook, before treating a booking as paid. It must also take the user id from the token, not from `userId`, and work out the price itself. The booking body has no payment id, session mode, child's age or parent's phone number.
+**Still needed before taking real money:** the site only has the browser's word that a payment succeeded. The backend must check `razorpay_signature` with the key secret, or handle Razorpay's `payment.captured` webhook, before treating a booking as paid. It must also take the user id from the token, not from `userId`, and work out the price itself. The booking body has no payment id, session mode or parent's phone number.
 
 ### Packages (parent, not connected yet)
 

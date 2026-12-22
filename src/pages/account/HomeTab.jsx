@@ -19,6 +19,9 @@ const TODO_STYLE = {
 };
 const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapsQuery)}`;
 
+/** "5:00 pm – 5:50 pm", or the start alone when the booking has no end time. */
+export const sessionTime = (s) => [s.startsAt, s.endsAt].filter(Boolean).map(formatTime).join(' – ');
+
 export function DateTile({ value }) {
   return <span className="date-tile" aria-hidden="true"><span className="date-tile__month">{monthShort(value)}</span><span className="date-tile__day">{dayOfMonth(value)}</span></span>;
 }
@@ -60,8 +63,8 @@ function NextSession({ session: s, onChange }) {
         <DateTile value={s.startsAt} />
         <div className="stack stack--xs">
           <h2 className="next__label">Next session</h2>
-          <p className="next__when">{formatDay(s.startsAt)}, {formatTime(s.startsAt)}</p>
-          <p className="next__who">{[`${s.label} with ${s.psychologist.name}`, MODES[s.mode]].filter(Boolean).join(' · ')}</p>
+          <p className="next__when">{formatDay(s.startsAt)}, {sessionTime(s)}</p>
+          <p className="next__who">{[`${s.label} with ${s.psychologist.name}`, s.helpWith, MODES[s.mode]].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
       <div className="row" style={{ gap: 10 }}>

@@ -4,10 +4,10 @@ import { api } from '../../api/index.js';
 import Async from '../../components/Async.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MODES } from '../../content/labels.js';
-import { formatDay, formatTime } from '../../lib/dates.js';
+import { formatDay } from '../../lib/dates.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useAccount } from './AccountLayout.jsx';
-import { DateTile } from './HomeTab.jsx';
+import { DateTile, sessionTime } from './HomeTab.jsx';
 import { RescheduleButton, WeeklySlotDialog } from './sessionDialogs.jsx';
 
 function Sessions({ data, child, reload }) {
@@ -27,7 +27,7 @@ function Sessions({ data, child, reload }) {
         {upcoming.map((s) => (
           <div key={s.id} className="list-row">
             <DateTile value={s.startsAt} />
-            <span className="list-row__text"><strong>{s.label} · {formatDay(s.startsAt)}, {formatTime(s.startsAt)}</strong><span>{[s.psychologist.name, MODES[s.mode]].filter(Boolean).join(' · ')}</span></span>
+            <span className="list-row__text"><strong>{s.label} · {formatDay(s.startsAt)}, {sessionTime(s)}</strong><span>{[s.psychologist.name, s.helpWith, MODES[s.mode]].filter(Boolean).join(' · ')}</span></span>
             <RescheduleButton session={s} onDone={reload} />
           </div>
         ))}
@@ -38,7 +38,7 @@ function Sessions({ data, child, reload }) {
         {completed.map((s) => (
           <div key={s.id} className="list-row list-row--tight">
             <span className="tick" style={{ '--size': '32px' }}><Icon name="check" size={16} width={3} /></span>
-            <span className="list-row__text"><strong>{s.label}</strong><span>{formatDay(s.startsAt)}</span></span>
+            <span className="list-row__text"><strong>{s.label} · {formatDay(s.startsAt)}, {sessionTime(s)}</strong><span>{[s.psychologist.name, s.helpWith].filter(Boolean).join(' · ')}</span></span>
           </div>
         ))}
       </section>

@@ -5,9 +5,12 @@ import { supabase } from '../lib/supabase.js';
 import { ApiError } from './client.js';
 import { programIdOf } from './packages.js';
 
-// counseller_profiles, through a view that leaves out private columns: supabase/migrations/*_counseller_profiles.sql.
+// counseller_profiles keeps its rows from visitors, so they are read through a view that leaves out private columns
+// such as bookings: supabase/migrations/20261222000000_counseller_profiles_public.sql.
+// Until that file has been run, the table itself is read, which shows visitors nothing.
+const SOURCE = 'counseller_profiles_public';
+const TABLE = 'counseller_profiles';
 // The table's own column names, capitals included.
-const SOURCE = 'counseller_profiles';
 const COLUMNS = 'user_id, name, qualification, metrics, bio, languages, specialist_programs, qualifications_training, Price, Availability, image_url';
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -30,9 +33,15 @@ function metricList(metrics) {
 
 /** Rows of counseller_profiles, oldest first. */
 export async function loadCounsellors() {
-  const { data, error } = supabase ? await supabase.from(SOURCE).select(COLUMNS).order('created_at') : { error: 'Supabase isn’t connected' };
+  if (!supabase) throw new ApiError(0, 'PSYCHOLOGISTS', 'We couldn’t load our psychologists. Please try again in a moment.');
+  const read = (from) => supabase.from(from).select(COLUMNS).order('created_at');
+  let { data, error } = await read(SOURCE);
+  if (error?.code === 'PGRST205') {
+    console.error(`${SOURCE} doesn’t exist yet, so psychologists can’t be shown to visitors. Run supabase/migrations/20261222000000_counseller_profiles_public.sql in the Supabase SQL Editor.`);
+    ({ data, error } = await read(TABLE));
+  }
   if (error) {
-    console.error(`Could not read ${SOURCE}. Has its SQL file in supabase/migrations been run?`, error);
+    console.error(`Could not read ${SOURCE}:`, error);
     throw new ApiError(0, 'PSYCHOLOGISTS', 'We couldn’t load our psychologists. Please try again in a moment.');
   }
   return data;

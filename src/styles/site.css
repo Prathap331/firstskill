@@ -727,6 +727,46 @@
 .profile__body h2 {
   font-size: 34px;
 }
+.profile__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.profile__metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #f7f8fa;
+}
+.profile__metric dd {
+  order: 1;
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.profile__metric dt {
+  order: 2;
+  font-size: 13px;
+  color: var(--muted);
+}
+.profile__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  font-size: 15px;
+}
+.profile__details dd {
+  margin-top: 8px;
+  line-height: 1.5;
+  color: var(--ink);
+}
 .profile__foot {
   display: flex;
   flex-wrap: wrap;

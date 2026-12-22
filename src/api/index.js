@@ -3,7 +3,7 @@ import { DUMMY_PAYMENT } from '../config/testing.js';
 import { programs } from '../content/programs.js';
 import { accountApi } from './account.js';
 import { ApiError, request } from './client.js';
-import { bookingBody } from './bookings.js';
+import { bookingBody, saveBookingChild } from './bookings.js';
 import { dummyApi } from './dummy.js';
 import { loadPackages } from './packages.js';
 import { loadCounsellors, openSlots, sessionQuote, toPsychologists } from './psychologists.js';
@@ -67,7 +67,12 @@ const liveApi = {
   recommendation: (id) => get(`/recommendations/${id}`),
   quote: async (body) => (body.type === 'session' ? sessionQuote(await psychologist(body.psychologistId), body.childId) : post('/orders/quote', body)),
   createPaymentOrder: (amount, userId) => post('/payments/create-order', { amount, userId }), // whole rupees
-  createBooking: (booking) => post('/bookings/create_booking', bookingBody(booking)),
+  createBooking: async (booking) => {
+    const body = bookingBody(booking);
+    const result = await post('/bookings/create_booking', body);
+    await saveBookingChild(body);
+    return result;
+  },
   createOrder: (body) => post('/orders', body), // packages
   order: (id) => get(`/orders/${id}`),
   receipt: (orderId) => request('GET', `/orders/${orderId}/receipt`, { blob: true }),
