@@ -33,7 +33,7 @@
   box-sizing: border-box;
 }
 html {
-  scroll-padding-top: 16px;
+  scroll-padding-top: 108px; /* clears the fixed header when jumping to a section */
 }
 body {
   margin: 0;

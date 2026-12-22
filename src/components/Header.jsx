@@ -26,20 +26,21 @@ export default function Header() {
   useEffect(() => setOpen(false), [pathname, hash]);
 
   return (
-    <header className="container header">
-      <Logo />
-      <button className="icon-btn header__toggle" aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
-        <Icon name={open ? 'close' : 'menu'} width={2} />
-      </button>
-      <div className="header__menu" id="site-menu" data-open={open}>
-        <nav className="header__nav" aria-label="Main">
-          <NavLink to="/programs">Programs &amp; packages</NavLink>
-          <NavLink to="/psychologists">Our psychologists</NavLink>
-          <Link to="/#promise">Our promise</Link>
-          {user ? <NavLink to="/account">My account</NavLink> : <Link to="/login?mode=login">Parent login</Link>}
-        </nav>
-        <Link to="/book" className="btn btn--navy">Book first session · ₹{site.firstSessionPrice}</Link>
-      </div>
-    </header>
+    <div className="site-header">
+      <header className="container header">
+        <Logo />
+        <button className="icon-btn header__toggle" aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+          <Icon name={open ? 'close' : 'menu'} width={2} />
+        </button>
+        <div className="header__menu" id="site-menu" data-open={open}>
+          <nav className="header__nav" aria-label="Main">
+            <NavLink to="/programs">Programs &amp; packages</NavLink>
+            <NavLink to="/psychologists">Our psychologists</NavLink>
+            {user ? <NavLink to="/account">My account</NavLink> : <Link to="/login?mode=login">Parent login</Link>}
+          </nav>
+          <Link to="/book" className="btn btn--navy">Book first session · ₹{site.firstSessionPrice}</Link>
+        </div>
+      </header>
+    </div>
   );
 }

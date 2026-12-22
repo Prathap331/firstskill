@@ -22,7 +22,7 @@ const callbackUrl = (next) => `${window.location.origin}/auth/callback?next=${en
 
 /** Resolves to false when the email address must be confirmed before logging in. */
 export async function signUp({ fullName, email, password, next }) {
-  const options = { data: { full_name: fullName }, emailRedirectTo: callbackUrl(next) };
+  const options = { data: { signup_source: "firstskill",full_name: fullName }, emailRedirectTo: callbackUrl(next) };
   return Boolean(check(await client().auth.signUp({ email, password, options })).session);
 }
 

@@ -60,7 +60,7 @@ function Team() {
           <div className="auto-grid" style={{ '--min': '300px', '--gap': '22px' }}>
             {people.map((p) => (
               <article key={p.id} className="person lift">
-                <PhotoSlot label="Psychologist photo" />
+                <PhotoSlot src={p.photo} label={p.photo ? p.name : 'Psychologist photo'} />
                 <div className="person__body">
                   <h3>{p.name}</h3>
                   {p.qualification && <p className="text muted">{p.qualification}</p>}

@@ -18,8 +18,8 @@ The website already calls every endpoint in sections 1–6. Build them to these 
 The website reads these straight from Supabase, and the backend must price and check bookings from the same rows.
 
 - **Programs:** text only, in `src/content/programs.js`.
-- **`packages`:** one row per doctor's package for one program. `program` holds the program's name or id from that file. Price = `session_amount` × (`child_sessions` + `parent_sessions`), less `discount_percentage`. Rows with `is_active` false are hidden.
-- **`psychologists`:** `name`, `qualification`, `languages`, `bio`, `Price` (per session) and `Availability`. `name` must match `packages.doctor_name`. A doctor who is only in `packages` still appears, with that table's fee and an id made from the name.
+- **`packages`:** one row per counsellor's package for one program. `program` holds the program's name or id from that file, and `counseller_id` the counsellor's `counseller_profiles.user_id`. A package without a readable counsellor is hidden. Price = `session_amount` × (`child_sessions` + `parent_sessions`), less `discount_percentage`. Rows with `is_active` false are hidden.
+- **`counseller_profiles`:** read through the view `counseller_profiles_public`, which leaves out `bookings`. Shown: `name`, `qualification`, `metrics`, `bio`, `languages`, `specialist_programs`, `qualifications_training`, `Price` (per session, else the package's `session_amount`), `Availability` and `image_url`. Rows without a name are hidden. `metrics` is shown as label and value, from `{ "years_of_experience": 8 }` or `[{ "label": "…", "value": "…" }]`.
 
 `Availability` is JSON with start times by weekday, by date, or both, in IST. A date replaces that weekday's times:
 
@@ -113,14 +113,14 @@ The website reads children and sessions from the Supabase table `bookings` (`id`
 {
   "HelpWith": "ADHD & attention",
   "about": { "name": "Aarav", "symptoms": ["Trouble focusing"], "duration": "1–6 months", "concern_note": "…", "seenBefore": false }, // name and concern_note can be ""
-  "psychologist": { "name": "…", "psychologistId": "test-psychologist-1" },
+  "psychologist": { "name": "…", "psychologistId": "<counseller_profiles.user_id>" },
   "time": { "from_time": "2026-12-23T16:00:00+05:30", "to_time": "2026-12-23T16:50:00+05:30" },
-  "psychologist_id": "test-psychologist-1",
+  "psychologist_id": "<counseller_profiles.user_id>",
   "userId": "<Supabase user id>"
 }
 ```
 
-While testing, the psychologist id is always the one in `src/config/testing.js`, which also holds the times shown for psychologists without `Availability`.
+While testing, `src/config/testing.js` holds the times shown for psychologists without `Availability`.
 
 **Still needed before taking real money:** the site only has the browser's word that a payment succeeded. The backend must check `razorpay_signature` with the key secret, or handle Razorpay's `payment.captured` webhook, before treating a booking as paid. It must also take the user id from the token, not from `userId`, and work out the price itself. The booking body has no payment id, session mode, child's age or parent's phone number.
 

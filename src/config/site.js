@@ -1,22 +1,16 @@
-// Business details shown across the site. Empty contact details are left out of the footer.
-// The policy labels in [brackets] still need real pages before launch.
+// Business details shown across the site.
 export const site = {
   name: 'first skill',
-  address: '',
-  phone: '',
-  whatsapp: '',
-  email: '',
-  hours: '',
-  // Used by the "Get directions" button.
-  mapsQuery: 'first skill psychology centre',
+  address: ['Flat no. 502, Meenakshi Enclave, MIG-891, Rd Number 1, KPHB Phase III, Kukatpally,Hyderabad, Telangana 500072'],
+  phone: '+91 9000449855',
+  email: 'firstskillsupport@gmail.com',
   firstSessionPrice: 99,
   sessionMinutes: 50,
   rescheduleNoticeHours: 24,
-  // Set `href` once each policy page exists; until then the label shows as plain text.
+  // Pages on this site. Their text is in content/policies.js.
   policies: {
-    privacy: { label: '[Privacy policy]', href: null },
-    terms: { label: '[Terms]', href: null },
-    refunds: { label: '[Refund & cancellation policy]', href: null },
-    confidentiality: { label: '[confidentiality policy]', href: null },
+    terms: { label: 'Terms & conditions', href: '/terms' },
+    refunds: { label: 'Cancellation, rescheduling and refund policy', href: '/refund-policy' },
+    privacy: { label: 'Privacy policy', href: '/privacy-policy' },
   },
 };

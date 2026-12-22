@@ -44,14 +44,15 @@ function Tier({ tier, bookUrl }) {
   );
 }
 
-/** One button per doctor offering this program, then that doctor's packages for it. */
+/** One button per counsellor offering this program, then their packages for it. */
 function Packages({ program, packages }) {
-  const doctors = [...new Set(packages.map((p) => p.doctorName))];
+  const doctors = [...new Set(packages.map((p) => p.counsellorId))];
+  const nameOf = (id) => packages.find((p) => p.counsellorId === id).doctorName;
   const [chosen, setChosen] = useState(null);
   const doctor = doctors.includes(chosen) ? chosen : doctors[0]; // keeps the choice between programs when it can
   if (!packages.length) return <p className="text muted">Packages for this program will appear here soon.</p>;
-  const feeText = (name) => {
-    const fees = packages.filter((p) => p.doctorName === name).map((p) => p.fee);
+  const feeText = (id) => {
+    const fees = packages.filter((p) => p.counsellorId === id).map((p) => p.fee);
     return `${Math.min(...fees) === Math.max(...fees) ? '' : 'from '}${rupees(Math.min(...fees))}`;
   };
   const bookUrl = `/book?${new URLSearchParams({ concern: program.id, psychologist: doctor })}`;
@@ -59,10 +60,10 @@ function Packages({ program, packages }) {
     <>
       <div className="programs__fee">
         <h3>Fee depends on your psychologist</h3>
-        <PillGroup large legend="Psychologist" value={doctor} onChange={setChosen} options={doctors.map((name) => ({ value: name, label: `${name} · ${feeText(name)}/session` }))} />
+        <PillGroup large legend="Psychologist" value={doctor} onChange={setChosen} options={doctors.map((id) => ({ value: id, label: `${nameOf(id)} · ${feeText(id)}/session` }))} />
       </div>
       <div className="auto-grid" style={{ '--min': '220px' }}>
-        {packages.filter((p) => p.doctorName === doctor).map((p, i) => <Tier key={i} tier={p} bookUrl={bookUrl} />)}
+        {packages.filter((p) => p.counsellorId === doctor).map((p) => <Tier key={p.id} tier={p} bookUrl={bookUrl} />)}
       </div>
       <div className="offer">
         <p>Packages are bought after the first session, once your psychologist recommends the right plan. Start with a first session for <strong>₹{site.firstSessionPrice}</strong> (usually {feeText(doctor)}).</p>

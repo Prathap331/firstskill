@@ -6,7 +6,7 @@ import { ApiError, request } from './client.js';
 import { bookingBody } from './bookings.js';
 import { dummyApi } from './dummy.js';
 import { loadPackages } from './packages.js';
-import { loadPsychologists, openSlots, sessionQuote } from './psychologists.js';
+import { loadCounsellors, openSlots, sessionQuote, toPsychologists } from './psychologists.js';
 
 const get = (path, query) => request('GET', path, { query });
 const post = (path, body) => request('POST', path, { body });
@@ -24,9 +24,18 @@ function once(load) {
   };
 }
 
-// From Supabase
-const packages = once(loadPackages);
-const psychologists = once(async () => loadPsychologists(await packages()));
+// From Supabase. A package shows only once its counsellor's profile can be read, since it needs their name.
+const catalogue = once(async () => {
+  const [allPackages, rows] = await Promise.all([loadPackages(), loadCounsellors()]);
+  const people = toPsychologists(rows, allPackages);
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  const orphans = allPackages.filter((p) => !nameOf.has(p.counsellorId));
+  if (orphans.length) console.warn('These packages are hidden: counseller_id is empty, or that counsellor has no readable profile with a name.', orphans);
+  const packages = allPackages.filter((p) => nameOf.has(p.counsellorId)).map((p) => ({ ...p, doctorName: nameOf.get(p.counsellorId) }));
+  return { packages, psychologists: people };
+});
+const packages = async () => (await catalogue()).packages;
+const psychologists = async () => (await catalogue()).psychologists;
 async function psychologist(id) {
   const found = (await psychologists()).find((p) => p.id === String(id));
   if (!found) throw new ApiError(404, 'NOT_FOUND', 'We couldn’t find that psychologist. Please choose another.');

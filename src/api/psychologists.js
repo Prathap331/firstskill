@@ -3,41 +3,62 @@ import { DUMMY_PAYMENT, TEST_AVAILABILITY } from '../config/testing.js';
 import { addDays, toIsoIST, todayKey, weekday } from '../lib/dates.js';
 import { supabase } from '../lib/supabase.js';
 import { ApiError } from './client.js';
+import { programIdOf } from './packages.js';
 
+// counseller_profiles, through a view that leaves out private columns: supabase/migrations/*_counseller_profiles.sql.
 // The table's own column names, capitals included.
-const COLUMNS = 'id, name, qualification, languages, bio, Availability, Price';
+const SOURCE = 'counseller_profiles';
+const COLUMNS = 'user_id, name, qualification, metrics, bio, languages, specialist_programs, qualifications_training, Price, Availability, image_url';
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function initials(name) {
   const words = name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, '').split(/\s+/);
   return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }
 
-/**
- * Everyone in the Supabase "psychologists" table, plus any doctor who so far only appears in "packages".
- * `programIds` are the programs they have packages for.
- */
-export async function loadPsychologists(packages) {
-  const { data, error } = await supabase.from('psychologists').select(COLUMNS).order('id');
+/** "years_of_experience" or "casesHandled" -> "Years of experience", "Cases handled". */
+const labelOf = (key) => {
+  const words = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The "metrics" column as [{ label, value }]. It may be { "years_of_experience": 8 } or [{ "label": "…", "value": "…" }]. */
+function metricList(metrics) {
+  const pairs = Array.isArray(metrics) ? metrics.map((m) => [m?.label, m?.value]) : Object.entries(metrics ?? {}).map(([k, v]) => [labelOf(k), v]);
+  return pairs.filter(([label, value]) => label && value != null && value !== '' && typeof value !== 'object').map(([label, value]) => ({ label: String(label), value: String(value) }));
+}
+
+/** Rows of counseller_profiles, oldest first. */
+export async function loadCounsellors() {
+  const { data, error } = supabase ? await supabase.from(SOURCE).select(COLUMNS).order('created_at') : { error: 'Supabase isn’t connected' };
   if (error) {
-    console.error('Could not read psychologists:', error);
+    console.error(`Could not read ${SOURCE}. Has its SQL file in supabase/migrations been run?`, error);
     throw new ApiError(0, 'PSYCHOLOGISTS', 'We couldn’t load our psychologists. Please try again in a moment.');
   }
-  const doctors = [...new Set(packages.map((p) => p.doctorName))];
-  const unlisted = doctors.filter((name) => !data.some((row) => sameName(row.name, name)));
-  return [...data, ...unlisted.map((name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name }))].map((row) => {
-    const own = packages.filter((p) => sameName(p.doctorName, row.name));
+  return data;
+}
+
+/**
+ * Each counsellor with a name, as the pages use them. `id` is their user_id, which packages.counseller_id points to.
+ * `programIds` are the programs they have packages for, plus those listed in specialist_programs.
+ */
+export function toPsychologists(rows, packages) {
+  return rows.filter((row) => row.name?.trim()).map((row) => {
+    const own = packages.filter((p) => p.counsellorId === row.user_id);
+    const listed = (row.specialist_programs ?? []).map(programIdOf);
     return {
-      id: String(row.id),
-      name: row.name,
-      initials: initials(row.name),
+      id: row.user_id,
+      name: row.name.trim(),
+      initials: initials(row.name.trim()),
       qualification: row.qualification ?? '',
+      training: row.qualifications_training ?? [],
+      metrics: metricList(row.metrics),
       languages: row.languages ?? [],
       bio: row.bio ?? '',
+      photo: row.image_url || null,
       fee: row.Price ?? own[0]?.fee ?? null,
       availability: DUMMY_PAYMENT ? TEST_AVAILABILITY : row.Availability ?? TEST_AVAILABILITY,
-      programIds: [...new Set(own.map((p) => p.programId).filter(Boolean))],
+      programIds: [...new Set([...own.map((p) => p.programId), ...listed].filter(Boolean))],
     };
   });
 }

@@ -54,7 +54,7 @@ export function PaymentOptions({ payment }) {
         </label>
         <label className="check">
           <input type="checkbox" checked={payment.policies} onChange={(e) => payment.setPolicies(e.target.checked)} />
-          <span>I have read the <PolicyLink policy="confidentiality" /> and the <PolicyLink policy="refunds" />.</span>
+          <span>I have read the <PolicyLink policy="privacy" /> and the <PolicyLink policy="refunds" />.</span>
         </label>
       </section>
     </>

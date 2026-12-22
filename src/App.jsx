@@ -11,6 +11,7 @@ import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import PackageCheckout from './pages/PackageCheckout.jsx';
 import Programs from './pages/Programs.jsx';
+import Policy from './pages/Policy.jsx';
 import Psychologists from './pages/Psychologists.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import AccountLayout, { NeedsChild } from './pages/account/AccountLayout.jsx';
@@ -52,6 +53,9 @@ export default function App() {
               </Route>
               <Route path="profile" element={<ProfileTab />} />
             </Route>
+            <Route path="terms" element={<Policy policy="terms" />} />
+            <Route path="privacy-policy" element={<Policy policy="privacy" />} />
+            <Route path="refund-policy" element={<Policy policy="refunds" />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="login" element={<Login />} />

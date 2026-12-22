@@ -13,12 +13,14 @@ const BADGES = ['RCI-registered', 'Background verified', 'Trained in child prote
 function Profile({ person: p }) {
   const names = programs.filter((x) => p.programIds.includes(x.id)).map((x) => x.name);
   const details = [
+    ...p.metrics.map((m) => [m.label, m.value]),
     ['Programs', names.join(' · ')],
     ['Languages', p.languages.join(', ')],
+    ['Qualifications & training', p.training.join(' · ')],
   ].filter(([, value]) => value);
   return (
     <article className="profile" id={p.id}>
-      <PhotoSlot label={`Portrait of ${p.name}`} />
+      <PhotoSlot src={p.photo} label={`Portrait of ${p.name}`} />
       <div className="profile__body">
         <div className="stack" style={{ gap: 6 }}>
           <h2>{p.name}</h2>

@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext.jsx';
 import { site } from '../config/site.js';
 import { Logo } from './Header.jsx';
 
-export function PolicyLink({ policy }) {
+/** Opens in a new tab unless told otherwise, so a half-filled form isn't lost. */
+export function PolicyLink({ policy, newTab = true }) {
   const { label, href } = site.policies[policy];
-  return href ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : label;
+  return newTab ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : <Link to={href}>{label}</Link>;
 }
 
+const telLink = `tel:${site.phone.replace(/[^\d+]/g, '')}`;
+
 export default function Footer() {
-  const { user } = useAuth();
-  const contact = [site.address, [site.phone, site.whatsapp].filter(Boolean).join(' · '), site.email, site.hours].filter(Boolean);
   return (
     <footer className="footer">
       <div className="container footer__inner">
@@ -23,27 +23,22 @@ export default function Footer() {
             <p className="footer__heading">Explore</p>
             <Link to="/programs">Programs &amp; packages</Link>
             <Link to="/psychologists">Our psychologists</Link>
-            <Link to="/#promise">Our promise</Link>
           </div>
           <div className="footer__col">
-            <p className="footer__heading">For parents</p>
-            <Link to="/book">Book first session · ₹{site.firstSessionPrice}</Link>
-            <Link to="/#faq">Questions parents ask</Link>
-            {user ? <Link to="/account">My account</Link> : <Link to="/login?mode=login">Parent login</Link>}
+            <p className="footer__heading">Policies</p>
+            <PolicyLink policy="terms" newTab={false} />
+            <PolicyLink policy="refunds" newTab={false} />
+            <PolicyLink policy="privacy" newTab={false} />
           </div>
-          {contact.length > 0 && (
-            <div className="footer__col">
-              <p className="footer__heading">Visit or call</p>
-              {contact.map((line) => <span key={line}>{line}</span>)}
-            </div>
-          )}
-        </div>
-        <div className="footer__emergency">
-          If a child is in immediate danger, call <a href="tel:112">112</a>. Childline: <a href="tel:1098">1098</a> · Tele-MANAS (24×7): <a href="tel:14416">14416</a>. first skill is not an emergency service.
+          <div className="footer__col">
+            <p className="footer__heading">Get in touch</p>
+            <address className="footer__address">{site.address.map((line) => <span key={line}>{line}</span>)}</address>
+            <a href={telLink}>{site.phone}</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
         </div>
         <div className="footer__legal">
-          <span>© {new Date().getFullYear()} first skill · All rights reserved</span>
-          <span><PolicyLink policy="privacy" /> · <PolicyLink policy="terms" /> · <PolicyLink policy="refunds" /></span>
+          <span>© {new Date().getFullYear()} Morpho Technologies PVT LTD · All rights reserved</span>
         </div>
       </div>
     </footer>

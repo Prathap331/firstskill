@@ -12,7 +12,7 @@ npm run build     # output in dist/
 
 Payments, booked sessions and account pages come from the backend described in `docs/API.md`. Point the site at it with `VITE_API_URL` or, in development, `API_PROXY_TARGET` in `.env.local`. Until then those sections show an error.
 
-Packages, psychologists and their available times come from the Supabase tables `packages` and `psychologists` instead.
+Packages, psychologists and their available times come from the Supabase tables `packages` and `counseller_profiles` instead.
 
 ## Testing bookings without paying
 
@@ -34,7 +34,7 @@ Supabase Auth handles signup, login, Google and passwords. Setup steps are in `d
 | `docs/SUPABASE.md` | Login setup: database, keys, emails, Google |
 | `supabase/` | Database migration and email templates |
 | `src/auth/` | Login state and everything sent to Supabase |
-| `src/config/site.js` | Address, phone, policy links. Fill in the empty ones |
+| `src/config/site.js` | Address, phone, email and policy links |
 | `src/content/` | Home page text, programs, form options |
 | `src/api/` | Backend calls |
 | `src/pages/` | One file per page; `account/` has the parent account tabs |

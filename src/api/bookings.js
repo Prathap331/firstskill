@@ -1,5 +1,4 @@
 import { site } from '../config/site.js';
-import { TEST_PSYCHOLOGIST_ID } from '../config/testing.js';
 import { addMinutes } from '../lib/dates.js';
 
 /** The body of POST /bookings/create_booking, with the backend's own key names. */
@@ -13,9 +12,9 @@ export function bookingBody({ draft, program, psychologist, userId }) {
       concern_note: draft.description.trim(),
       seenBefore: draft.seenBefore,
     },
-    psychologist: { name: psychologist.name, psychologistId: TEST_PSYCHOLOGIST_ID },
+    psychologist: { name: psychologist.name, psychologistId: psychologist.id }, // counseller_profiles.user_id
     time: { from_time: draft.startsAt, to_time: addMinutes(draft.startsAt, site.sessionMinutes) },
-    psychologist_id: TEST_PSYCHOLOGIST_ID,
+    psychologist_id: psychologist.id,
     userId,
   };
 }

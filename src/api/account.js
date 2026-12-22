@@ -16,7 +16,7 @@ function json(value) {
 const childName = (about) => about.name?.trim() || NO_CHILD;
 const childId = (about) => encodeURIComponent(childName(about).toLowerCase());
 
-/** `psychologists` loads the site's list, which a booking is matched to by name. */
+/** `psychologists` loads the site's list, which a booking is matched to by id, or by name for older rows. */
 export function accountApi(psychologists) {
   /** Soonest first. */
   async function bookings() {
@@ -32,7 +32,7 @@ export function accountApi(psychologists) {
       .map((row) => {
         const about = json(row.about);
         const { name = 'Your psychologist' } = json(row.psychologist);
-        const psychologist = people.find((p) => p.name === name) ?? { id: row.psychologist_id, name, initials: '', fee: null };
+        const psychologist = people.find((p) => p.id === row.psychologist_id) ?? people.find((p) => p.name === name) ?? { id: row.psychologist_id, name, initials: '', fee: null };
         return { id: String(row.id), startsAt: json(row.time).from_time, helpWith: row.help_with ?? '', about, psychologist, mode: row.mode };
       })
       .filter((b) => {
