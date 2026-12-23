@@ -158,11 +158,11 @@ export default function Home() {
       </section>
 
       <section className="container space">
-        <PhotoSlot label="Photo of your centre or a session room" className="space__photo" />
+        <PhotoSlot label="Photo of a young person in an online session" className="space__photo" />
         <div className="space__copy stack">
           <p className="eyebrow">A calm, welcoming space</p>
-          <h2 className="section-title">Designed so young people feel at ease from the first visit</h2>
-          <p className="lead lead--sm">Many children feel nervous before their first session. Our rooms are quiet and friendly, and our psychologists take time to build trust before going deeper.</p>
+          <h2 className="section-title">Designed so young people feel at ease from the first session</h2>
+          <p className="lead lead--sm">Many children feel nervous before their first session. Sessions are online, so they can talk from a place they know, and our psychologists take time to build trust before going deeper.</p>
           <ul className="plain stack" style={{ gap: 14 }}>
             {comforts.map(([title, text]) => (
               <li key={title} className="tick-row"><span className="tick"><Icon name="check" size={13} width={3.5} /></span><span><strong>{title}</strong> — {text}</span></li>

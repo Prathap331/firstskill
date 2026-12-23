@@ -16,7 +16,8 @@ export const supabase =
 
 /**
  * Restores the saved session and finishes any Google or email link that opened this page. Runs once per page load.
- * Resolves to { session, error, recovery, expired, needsOtherEmail }.
+ * Resolves to { session, error, recovery, expired, needsOtherEmail, offline }. When offline, someone is logged in but
+ * there was no connection to renew it. Supabase keeps trying, and sends an event when it succeeds.
  */
 export const startup = supabase ? start().catch((error) => ({ session: null, error })) : Promise.resolve({ session: null });
 
@@ -78,5 +79,6 @@ async function start() {
   const restored = await supabase.auth.getSession();
   await new Promise((resolve) => setTimeout(resolve)); // PASSWORD_RECOVERY is sent just after initialize().
   data.subscription.unsubscribe();
-  return { session: restored.data.session, error: error ?? restored.error, recovery, expired, needsOtherEmail };
+  const offline = !error && restored.error?.name === 'AuthRetryableFetchError';
+  return { offline, session: restored.data.session, error: error ?? restored.error, recovery, expired, needsOtherEmail };
 }

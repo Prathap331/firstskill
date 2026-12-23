@@ -8,7 +8,8 @@ The website already calls every endpoint in sections 1–6. Build them to these 
 - **Auth:** when someone is logged in, every request carries `Authorization: Bearer <Supabase access token>`. Verify its signature with the project's JWKS (`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`), its expiry, and that `aud` is `authenticated`. Return `401` for a bad token. If the API is on another domain, allow the site's origin and the `Authorization` header in CORS.
 - **Money:** whole rupees as integers (`1500`). Razorpay wants paise, so convert on the server.
 - **Times:** ISO 8601 with offset (`2026-12-23T16:00:00+05:30`). Dates: `YYYY-MM-DD`, in IST. The site matches slots by exact string, so always send this format.
-- **Enums:** `mode`: `in_person`, `online`. `paymentMethod`: `upi`, `card`, `netbanking`.
+- **Online only:** every session is a video call at `/meeting/<bookings.session_ref>` on this site, so nothing has a `mode`. The counsellor lets the parent in from their own website. Both talk through the Supabase Realtime channel `session:<session_ref>`, so both sites need the same Supabase project.
+- **Enums:** `paymentMethod`: `upi`, `card`, `netbanking`.
 - **Errors:** any 4xx/5xx returns `{ "error": { "code": "SLOT_TAKEN", "message": "Shown to the parent as written" } }`.
 - Endpoints that return nothing use `204`.
 - "Parent" below means logged in. A parent may only reach their own children, sessions, packages and orders; return `404` for anyone else's.
@@ -21,13 +22,21 @@ The website reads these straight from Supabase, and the backend must price and c
 - **`packages`:** one row per counsellor's package for one program. `program` holds the program's name or id from that file, and `counseller_id` the counsellor's `counseller_profiles.user_id`. A package without a readable counsellor is hidden. Price = `session_amount` × (`child_sessions` + `parent_sessions`), less `discount_percentage`. Rows with `is_active` false are hidden.
 - **`counseller_profiles`:** read through the view `counseller_profiles_public`, which leaves out `bookings`. Shown: `name`, `qualification`, `metrics`, `bio`, `languages`, `specialist_programs`, `qualifications_training`, `Price` (per session, else the package's `session_amount`), `Availability` and `image_url`. Rows without a name are hidden. `metrics` is shown as label and value, from `{ "years_of_experience": 8 }` or `[{ "label": "…", "value": "…" }]`.
 
-`Availability` is JSON with start times by weekday, by date, or both, in IST. A date replaces that weekday's times:
+`Availability` is a list of one-hour slots, saved by the counsellor website. Each has the next date it comes round:
+
+```json
+[{ "id": "slot_mon_1000", "day": "Monday", "from_time": "2026-12-28T10:00:00+05:30", "to_time": "2026-12-28T11:00:00+05:30" }]
+```
+
+The website shows exactly these dates, less the booked ones, which it gets from `GET /conselor/get-conselor?conselor_id=<user_id>`. That call answers the free slots in the same format.
+
+The older format still works: start times by weekday, by date, or both, in IST. A date replaces that weekday's times:
 
 ```json
 { "monday": ["16:00", "17:00"], "wednesday": ["16:00"], "2026-12-25": [] }
 ```
 
-The website can't tell which times are already booked, because visitors can't read other families' bookings. `POST /bookings/create_booking` must check, and answer `409`.
+Booked times can't be hidden in the older format. In both, a slot can be taken while a parent is paying, so `POST /bookings/create_booking` must check, and answer `409`.
 
 Where a response below includes `program.tiers`, each tier is:
 
@@ -58,16 +67,19 @@ Parent details are in the Supabase table `public.user_profiles`, whose `id` is t
 | Method | Path | Returns |
 |---|---|---|
 | PATCH | `/children/:id` | Nothing. Body: `{ firstName, age, school, description }` |
-| GET | `/children/:id/progress` | `{ goals: string[], notes: Note[] }`, latest first |
 | GET | `/children/:id/payments` | `{ package, payments: [{ orderId, item, date, method, amount }] }` |
 
-The website reads children and sessions from the Supabase table `bookings` (`id`, `user_id`, `psychologist_id`, `psychologist`, `time`, `help_with`, `about`), under row-level security. `about` holds the same object as in the booking body. With no table of children, bookings with the same child's name count as one child. Recommendations, packages and to-dos aren't stored anywhere yet, so they stay empty.
+The website reads children and sessions from the Supabase table `bookings` (`id`, `user_id`, `psychologist_id`, `psychologist`, `time`, `help_with`, `about`), under row-level security. `about` holds the same object as in the booking body. With no table of children, bookings with the same child's name count as one child. Recommendations, packages and notes for parents aren't read yet, so they stay empty.
+
+Goals and to-dos come from the counsellor website's `client_records` table. Parents can't read that table, as it also holds clinical notes. The database function `family_plans()` (in the counsellor project's `supabase/setup.sql`) answers `{ client_id, goals, activities }` for the parent's own children, with only the fields a parent may see, and only while the counsellor has "Goals, homework & shared summaries" switched on for them.
+
+Messages with psychologists go straight to the Supabase table `chat_messages`, with its access rules and the functions `my_chats()` and `read_chat()` in the counsellor project's `supabase/chat.sql`. `src/lib/chat.js` is the same file in both projects.
 
 ```jsonc
 // PsychologistRef
 { "id": "…", "name": "…", "initials": "AB", "fee": 1500, "availabilityText": "…" }
 // Session. canReschedule is false within 24 hours of the start.
-{ "id": "…", "kind": "first | child | parent", "label": "Child session 5", "startsAt": "…", "mode": "in_person", "status": "upcoming | completed", "psychologist": PsychologistRef, "canReschedule": true }
+{ "id": "…", "kind": "first | child | parent", "label": "Child session 5", "startsAt": "…", "status": "upcoming | completed", "psychologist": PsychologistRef, "canReschedule": true }
 // Package
 {
   "id": "…", "name": "Child + parent package", "programName": "ADHD & attention", "psychologist": PsychologistRef,
@@ -91,7 +103,6 @@ The website reads children and sessions from the Supabase table `bookings` (`id`
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | POST | `/sessions/:id/reschedule` | `{ startsAt }` | `Session`. `409 SLOT_TAKEN`, `409 TOO_LATE` |
-| GET | `/sessions/:id/join` | – | `{ url }`. `409 TOO_EARLY` until 30 minutes before |
 | POST | `/packages/:id/weekly-slot` | `{ firstSessionAt }` | `{ upcoming: Session[] }`. Books the unscheduled child sessions weekly from that time, skipping holidays and taken weeks |
 | GET | `/recommendations/:id` | – | `Recommendation`. `409 ALREADY_PURCHASED` |
 
@@ -114,7 +125,7 @@ The website reads children and sessions from the Supabase table `bookings` (`id`
   "HelpWith": "ADHD & attention",
   "about": { "name": "Aarav", "age": 13, "symptoms": ["Trouble focusing"], "duration": "1–6 months", "concern_note": "…", "seenBefore": false }, // name and concern_note can be ""
   "psychologist": { "name": "…", "psychologistId": "<counseller_profiles.user_id>" },
-  "time": { "from_time": "2026-12-23T16:00:00+05:30", "to_time": "2026-12-23T16:50:00+05:30" },
+  "time": { "id": "slot_wed_1600", "day": "Wednesday", "from_time": "2026-12-23T16:00:00+05:30", "to_time": "2026-12-23T16:50:00+05:30" },
   "psychologist_id": "<counseller_profiles.user_id>",
   "user_id": "<Supabase user id>",
   "userId": "<the same>" // the older name, sent too

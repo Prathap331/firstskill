@@ -8,6 +8,7 @@ import Checkout from './pages/Checkout.jsx';
 import Confirmation from './pages/Confirmation.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
+import Meeting from './pages/Meeting.jsx';
 import NotFound from './pages/NotFound.jsx';
 import PackageCheckout from './pages/PackageCheckout.jsx';
 import Programs from './pages/Programs.jsx';
@@ -16,6 +17,7 @@ import Psychologists from './pages/Psychologists.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import AccountLayout, { NeedsChild } from './pages/account/AccountLayout.jsx';
 import HomeTab from './pages/account/HomeTab.jsx';
+import MessagesTab from './pages/account/MessagesTab.jsx';
 import PaymentsTab from './pages/account/PaymentsTab.jsx';
 import ProfileTab from './pages/account/ProfileTab.jsx';
 import ProgressTab from './pages/account/ProgressTab.jsx';
@@ -51,6 +53,7 @@ export default function App() {
                 <Route path="progress" element={<ProgressTab />} />
                 <Route path="payments" element={<PaymentsTab />} />
               </Route>
+              <Route path="messages" element={<MessagesTab />} />
               <Route path="profile" element={<ProfileTab />} />
             </Route>
             <Route path="terms" element={<Policy policy="terms" />} />
@@ -58,6 +61,7 @@ export default function App() {
             <Route path="refund-policy" element={<Policy policy="refunds" />} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          <Route path="meeting/:room" element={<RequireAuth><Meeting /></RequireAuth>} />
           <Route path="login" element={<Login />} />
           <Route path="auth/callback" element={<AuthCallback />} />
           <Route path="reset-password" element={<ResetPassword />} />

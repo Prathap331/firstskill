@@ -1,5 +1,3 @@
-export const MODES = { in_person: 'In person', online: 'Online' };
-
 export const RELATIONSHIPS = ['Mother', 'Father', 'Legal guardian'];
 export const SELF = 'Self';
 

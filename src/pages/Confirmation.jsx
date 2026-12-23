@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api/index.js';
 import Icon from '../components/Icon.jsx';
 import Steps, { PACKAGE_STEPS, SESSION_STEPS } from '../components/Steps.jsx';
-import { MODES } from '../content/labels.js';
 import { formatDay, formatTime } from '../lib/dates.js';
 
 const POLL_MS = 2000;
@@ -53,7 +52,7 @@ function Paid({ order: o }) {
   const isPackage = o.type === 'package';
   const next = isPackage
     ? [`Pick a regular weekly slot from ${o.psychologistName}’s calendar in your account.`, 'Parent sessions are scheduled with you separately.', 'Track sessions, notes and progress in My account.']
-    : ['You’ll get a short intake form to fill in before the session.', 'Arrive 10 minutes early, or join online from the link we send.', 'After the session, the psychologist will share a recommended plan with you.'];
+    : ['You’ll get a short intake form to fill in before the session.', 'At the session time, open My account and press “Join online”. Your psychologist will let you in.', 'After the session, the psychologist will share a recommended plan with you.'];
   return (
     <section className="card confirm">
       <span className="tick" style={{ '--size': '64px' }}><Icon name="check" size={32} width={2.4} /></span>
@@ -61,7 +60,7 @@ function Paid({ order: o }) {
       {isPackage ? (
         <p className="lead lead--sm">{child}’s <strong>{o.packageName.toLowerCase()}</strong> with {o.psychologistName} is active — {o.childSessions} child + {o.parentSessions} parent sessions. We’ve sent the receipt to your mobile and email.</p>
       ) : (
-        <p className="lead lead--sm">{child}’s session with {o.psychologistName} is on <strong>{formatDay(o.startsAt)} at {formatTime(o.startsAt)}</strong> ({MODES[o.mode].toLowerCase()}). Your payment ID is {o.paymentId}.</p>
+        <p className="lead lead--sm">{child}’s session with {o.psychologistName} is on <strong>{formatDay(o.startsAt)} at {formatTime(o.startsAt)}</strong> (online). Your payment ID is {o.paymentId}.</p>
       )}
       <div className="confirm__next">
         <strong style={{ fontFamily: 'var(--display)', fontSize: 17 }}>What happens next</strong>

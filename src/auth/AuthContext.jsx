@@ -33,8 +33,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true;
     // Only set state in this callback: waiting for another Supabase call inside it can deadlock.
+    let waiting = false; // for a connection, to renew a saved login
     const listener = supabase?.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      if (waiting && event !== 'INITIAL_SESSION') setStarted(true);
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') setNotice((n) => (n?.kind === 'error' ? null : n)); // The problem is over.
       if (event === 'SIGNED_OUT') {
         recovery.clear();
@@ -43,6 +45,10 @@ export function AuthProvider({ children }) {
     });
     startup.then((result) => {
       if (!active) return;
+      if (result.offline) {
+        waiting = true; // Keep loading rather than showing the login page.
+        return;
+      }
       if (result.recovery) recovery.set(result.session?.user.id);
       setSession(result.session);
       setNotice(startupNotice(result));

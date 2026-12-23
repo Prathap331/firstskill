@@ -32,6 +32,10 @@ const PATHS = {
   right: 'M9 18l6-6l-6-6',
   play: 'M8 5v14l11-7z',
   pause: 'M8 5v14M16 5v14',
+  mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4',
+  micOff: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4M4 4l16 16',
+  video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
+  videoOff: 'M3 7h12v10H3zM15 11l6-3v8l-6-3M4 4l16 16',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
 };

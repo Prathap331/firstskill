@@ -22,6 +22,10 @@ With `VITE_USE_MOCK=true` in `.env.local`, `npm run dev` treats every payment as
 
 Razorpay's window opens at checkout. Put the key id (`rzp_test_…`) in `.env.local` as `VITE_RAZORPAY_KEY_ID`; the key secret belongs on the backend only. While testing, `src/config/testing.js` supplies times and a psychologist id. Delete it before launch.
 
+## Video sessions
+
+"Join online" opens `/meeting/…`, which asks the counsellor to let the parent in. `src/lib/call.js` must match the file of the same name in the counsellor project. If you set `VITE_TURN_URL`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` there (for networks that block direct calls), set them here too.
+
 ## Login
 
 Supabase Auth handles signup, login, Google and passwords. Setup steps are in `docs/SUPABASE.md`. Until its two keys are in `.env.local`, the public pages work but nobody can log in.

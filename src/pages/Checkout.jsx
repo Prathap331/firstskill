@@ -7,7 +7,7 @@ import Async from '../components/Async.jsx';
 import Field from '../components/Field.jsx';
 import Steps, { SESSION_STEPS } from '../components/Steps.jsx';
 import { site } from '../config/site.js';
-import { MODES, RELATIONSHIPS, SELF } from '../content/labels.js';
+import { RELATIONSHIPS, SELF } from '../content/labels.js';
 import { formatDay, formatTime } from '../lib/dates.js';
 import { payWithRazorpay, prepareRazorpay, razorpayOrderId } from '../lib/razorpay.js';
 import { bookingDraft, unbookedPayment } from '../lib/storage.js';
@@ -71,7 +71,7 @@ function CheckoutForm({ draft, programs, psychologists, user }) {
     }
     unbookedPayment.clear();
     bookingDraft.clear();
-    const order = { type: 'session', status: 'paid', paymentId, childName: draft.child.firstName, psychologistName: psychologist.name, startsAt: draft.startsAt, mode: draft.mode };
+    const order = { type: 'session', status: 'paid', paymentId, childName: draft.child.firstName, psychologistName: psychologist.name, startsAt: draft.startsAt };
     navigate('/checkout/confirmation', { replace: true, state: { order } });
   };
   const pay = () => {
@@ -91,7 +91,7 @@ function CheckoutForm({ draft, programs, psychologists, user }) {
             <div><dt>Concern</dt><dd>{program.name}</dd></div>
             <div><dt>Psychologist</dt><dd>{psychologist.name}</dd></div>
             <div><dt>Date &amp; time</dt><dd>{formatDay(draft.startsAt)} · {formatTime(draft.startsAt)}</dd></div>
-            <div><dt>Mode</dt><dd>{MODES[draft.mode]} · {site.sessionMinutes} min</dd></div>
+            <div><dt>Mode</dt><dd>Online · {site.sessionMinutes} min</dd></div>
           </dl>
         </section>
         <section className="card card--peach">

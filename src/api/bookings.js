@@ -15,7 +15,7 @@ export async function saveBookingChild(body) {
 }
 
 /** The body of POST /bookings/create_booking, with the backend's own key names. */
-export function bookingBody({ draft, program, psychologist, userId }) {
+export function bookingBody({ draft, program, psychologist, userId, slot }) {
   return {
     HelpWith: program.name,
     // Saved by the backend in bookings.about. The database then adds the child to "children".
@@ -28,7 +28,8 @@ export function bookingBody({ draft, program, psychologist, userId }) {
       seenBefore: draft.seenBefore,
     },
     psychologist: { name: psychologist.name, psychologistId: psychologist.id }, // counseller_profiles.user_id
-    time: { from_time: draft.startsAt, to_time: addMinutes(draft.startsAt, site.sessionMinutes) },
+    // The slot's id is how the backend knows it is taken. Times in the older format have none.
+    time: { ...(slot && { id: slot.id, day: slot.day }), from_time: draft.startsAt, to_time: addMinutes(draft.startsAt, site.sessionMinutes) },
     psychologist_id: psychologist.id,
     user_id: userId, // the backend's name for it now
     userId, // the name it used before, in case an older backend is running

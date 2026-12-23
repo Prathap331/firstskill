@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api/index.js';
+import { timesByDay } from '../api/psychologists.js';
 import Async from '../components/Async.jsx';
 import { IconTile } from '../components/Icon.jsx';
 import PhotoSlot from '../components/PhotoSlot.jsx';
@@ -33,9 +34,9 @@ const clock = (mins) => {
   return { text: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}`, half: h < 12 ? 'am' : 'pm' };
 };
 
-/** { "monday": ["16:00", "17:00"], … } -> "Mon, Wed, Fri · 4–6 pm". Sessions are taken to last up to an hour. */
+/** A list of slots, or { "monday": ["16:00", "17:00"], … } -> "Mon, Wed, Fri · 4–6 pm". Sessions are taken to last up to an hour. */
 function availabilityText(availability) {
-  const byDay = Object.fromEntries(Object.entries(availability ?? {}).map(([key, times]) => [key.trim().toLowerCase().slice(0, 3), times]));
+  const byDay = Object.fromEntries(Object.entries(timesByDay(availability)).map(([key, times]) => [key.trim().toLowerCase().slice(0, 3), times]));
   const days = WEEK.map((day) => {
     const starts = (Array.isArray(byDay[day.slice(0, 3)]) ? byDay[day.slice(0, 3)] : []).map(minutesOf).filter((x) => x != null);
     return starts.length ? { day, from: Math.min(...starts), to: Math.max(...starts) + 60 } : null;

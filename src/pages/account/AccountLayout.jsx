@@ -6,17 +6,19 @@ import Async from '../../components/Async.jsx';
 import Icon, { IconTile } from '../../components/Icon.jsx';
 import { site } from '../../config/site.js';
 import { kidTint } from '../../content/visuals.js';
+import { useChats } from '../../lib/chat.js';
 import { useAsync } from '../../lib/useAsync.js';
 
 const TABS = [
   ['', 'Home', 'home'],
   ['sessions', 'Sessions', 'calendar'],
   ['progress', 'Progress & notes', 'note'],
+  ['messages', 'Messages', 'chat'],
   ['payments', 'Payments', 'card'],
   ['profile', 'Profile', 'person'],
 ];
 
-/** The child whose account tab is open: { child, childrenState, reloadChildren }. */
+/** The child whose account tab is open, and the parent's messages: { child, childrenState, reloadChildren, chat }. */
 export const useAccount = () => useOutletContext();
 
 function Share() {
@@ -69,6 +71,7 @@ export default function AccountLayout() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const state = useAsync(api.children);
+  const chat = useChats(user.id, false);
   const children = state.data ?? [];
   const child = children.find((c) => c.id === params.get('child')) ?? children[0];
   const search = child ? `?child=${child.id}` : '';
@@ -94,13 +97,13 @@ export default function AccountLayout() {
           </div>
           <nav className="account-tabs" aria-label="Account sections">
             {TABS.map(([path, label, icon]) => (
-              <NavLink key={label} to={{ pathname: `/account${path && `/${path}`}`, search }} end><Icon name={icon} size={18} />{label}</NavLink>
+              <NavLink key={label} to={{ pathname: `/account${path && `/${path}`}`, search }} end><Icon name={icon} size={18} />{label}{path === 'messages' && chat.unread > 0 && <span className="account-tabs__count" aria-label={`${chat.unread} unread`}>{chat.unread}</span>}</NavLink>
             ))}
           </nav>
         </div>
       </div>
       <div className="container container--narrow account-body">
-        <Outlet context={{ child, childrenState: state, reloadChildren: state.reload }} />
+        <Outlet context={{ child, childrenState: state, reloadChildren: state.reload, chat }} />
       </div>
       <Share />
     </>

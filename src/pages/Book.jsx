@@ -7,7 +7,7 @@ import PillGroup from '../components/PillGroup.jsx';
 import SlotPicker, { slotRangeText } from '../components/SlotPicker.jsx';
 import Steps, { SESSION_STEPS } from '../components/Steps.jsx';
 import { site } from '../config/site.js';
-import { AGES, DURATIONS, MODES, SELF_HARM_SIGN, SIGNS } from '../content/labels.js';
+import { AGES, DURATIONS, SELF_HARM_SIGN, SIGNS } from '../content/labels.js';
 import { personTint } from '../content/visuals.js';
 import { formatDay, formatTime } from '../lib/dates.js';
 import { rupees } from '../lib/money.js';
@@ -15,7 +15,7 @@ import { bookingDraft } from '../lib/storage.js';
 import { useAsync } from '../lib/useAsync.js';
 
 const EMPTY = {
-  programId: null, psychologistId: null, startsAt: null, mode: 'in_person',
+  programId: null, psychologistId: null, startsAt: null,
   child: { id: null, firstName: '', age: 13 },
   signs: [], duration: DURATIONS[1], description: '', seenBefore: false,
 };
@@ -125,10 +125,6 @@ function BookForm({ programs, psychologists, child, params }) {
               <legend>Seen a psychologist before?</legend>
               <PillGroup legend="Seen a psychologist before" value={draft.seenBefore} onChange={(seenBefore) => set({ seenBefore })} options={[{ value: true, label: 'Yes' }, { value: false, label: 'No' }]} />
             </fieldset>
-            <fieldset className="group">
-              <legend>Session mode</legend>
-              <PillGroup legend="Session mode" value={draft.mode} onChange={(mode) => set({ mode })} options={Object.entries(MODES).map(([value, label]) => ({ value, label }))} />
-            </fieldset>
           </div>
         </section>
 
@@ -165,7 +161,7 @@ function BookForm({ programs, psychologists, child, params }) {
           <dt>Concern</dt><dd>{program.name}</dd>
           <dt>Psychologist</dt><dd>{psychologist?.name ?? 'Not available yet'}</dd>
           <dt>When</dt><dd>{startsAt ? `${formatDay(startsAt)} · ${formatTime(startsAt)}` : 'Choose a time'}</dd>
-          <dt>Mode</dt><dd>{MODES[draft.mode]}</dd>
+          <dt>Mode</dt><dd>Online</dd>
         </dl>
         {psychologist && <PriceBox key={psychologist.id} psychologistId={psychologist.id} childId={draft.child.id} />}
         <button className="btn btn--navy btn--lg" disabled={!startsAt}>Continue to checkout →</button>

@@ -3,21 +3,12 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api/index.js';
 import Async from '../../components/Async.jsx';
 import { IconTile } from '../../components/Icon.jsx';
-import { site } from '../../config/site.js';
-import { MODES } from '../../content/labels.js';
 import { dayOfMonth, formatDay, formatTime, monthShort } from '../../lib/dates.js';
 import { packagePrice, rupees } from '../../lib/money.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useAccount } from './AccountLayout.jsx';
+import { GoalsCard, TodoCard } from './planCards.jsx';
 import { RescheduleButton, WeeklySlotDialog } from './sessionDialogs.jsx';
-
-const TODO_STYLE = {
-  plan: ['package', '#FFE3D6'],
-  session: ['clock', '#FFE3D6'],
-  note: ['note', '#E6DDF0'],
-  home_practice: ['check', '#E7F3EA'],
-};
-const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapsQuery)}`;
 
 /** "5:00 pm – 5:50 pm", or the start alone when the booking has no end time. */
 export const sessionTime = (s) => [s.startsAt, s.endsAt].filter(Boolean).map(formatTime).join(' – ');
@@ -48,15 +39,6 @@ function Recommendation({ rec }) {
 }
 
 function NextSession({ session: s, onChange }) {
-  const [message, setMessage] = useState(null);
-  const join = async () => {
-    try {
-      const { url } = await api.joinSession(s.id);
-      window.location.assign(url);
-    } catch (e) {
-      setMessage(e.message);
-    }
-  };
   return (
     <section className="next">
       <div className="row" style={{ gap: 16, flexWrap: 'nowrap' }}>
@@ -64,14 +46,13 @@ function NextSession({ session: s, onChange }) {
         <div className="stack stack--xs">
           <h2 className="next__label">Next session</h2>
           <p className="next__when">{formatDay(s.startsAt)}, {sessionTime(s)}</p>
-          <p className="next__who">{[`${s.label} with ${s.psychologist.name}`, s.helpWith, MODES[s.mode]].filter(Boolean).join(' · ')}</p>
+          <p className="next__who">{[`${s.label} with ${s.psychologist.name}`, s.helpWith, 'Online'].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
       <div className="row" style={{ gap: 10 }}>
-        {s.mode === 'online' ? <button className="btn btn--orange" onClick={join}>Join online</button> : <a className="btn btn--orange" href={directionsUrl} target="_blank" rel="noreferrer">Get directions</a>}
+        {s.room && <Link to={`/meeting/${s.room}`} className="btn btn--orange">Join online</Link>}
         <RescheduleButton session={s} onDone={onChange} className="btn btn--ghost-dark" />
       </div>
-      {message && <p className="next__message" role="alert">{message}</p>}
     </section>
   );
 }
@@ -97,7 +78,7 @@ function PackageCard({ pkg, recommendation, psychologistHint }) {
 
 function Overview({ data, child, reload }) {
   const [choosing, setChoosing] = useState(false);
-  const { recommendation, nextSession, package: pkg, todos } = data;
+  const { recommendation, nextSession, package: pkg, goals, todos } = data;
   const needsSlot = !nextSession && pkg?.childSessionsUnscheduled > 0;
   return (
     <div className="stack">
@@ -112,19 +93,8 @@ function Overview({ data, child, reload }) {
           {!needsSlot && !recommendation && <Link to={`/book?child=${child.id}`} className="btn btn--navy">Book a session</Link>}
         </section>
       )}
-      <section className="card card--flat" style={{ gap: 4 }}>
-        <h2 className="card-title" style={{ marginBottom: 10 }}>To do</h2>
-        {todos.length === 0 && <p className="text muted">Nothing to do right now.</p>}
-        {todos.map((t) => {
-          const [icon, tint] = TODO_STYLE[t.type] ?? TODO_STYLE.note;
-          return (
-            <div key={t.id} className="list-row list-row--tight">
-              <IconTile name={icon} tint={tint} size={40} iconSize={20} radius={12} />
-              <span className="list-row__text"><strong>{t.title}</strong><span>{t.text}</span></span>
-            </div>
-          );
-        })}
-      </section>
+      <TodoCard todos={todos} />
+      <GoalsCard goals={goals} childName={child.firstName} />
       <PackageCard pkg={pkg} recommendation={recommendation} psychologistHint={nextSession?.psychologist.name ?? 'your psychologist'} />
       {choosing && <WeeklySlotDialog pkg={pkg} childName={child.firstName} onClose={() => setChoosing(false)} onDone={() => { setChoosing(false); reload(); }} />}
     </div>

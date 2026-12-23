@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api/index.js';
 import Async from '../../components/Async.jsx';
 import Icon from '../../components/Icon.jsx';
-import { MODES } from '../../content/labels.js';
 import { formatDay } from '../../lib/dates.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useAccount } from './AccountLayout.jsx';
 import { DateTile, sessionTime } from './HomeTab.jsx';
+import { GoalsCard, TodoCard } from './planCards.jsx';
 import { RescheduleButton, WeeklySlotDialog } from './sessionDialogs.jsx';
 
 function Sessions({ data, child, reload }) {
   const [booking, setBooking] = useState(false);
-  const { upcoming, completed, package: pkg } = data;
+  const { upcoming, completed, package: pkg, goals, todos } = data;
   return (
     <div className="stack">
       <section className="card card--flat" style={{ gap: 4 }}>
@@ -27,7 +27,7 @@ function Sessions({ data, child, reload }) {
         {upcoming.map((s) => (
           <div key={s.id} className="list-row">
             <DateTile value={s.startsAt} />
-            <span className="list-row__text"><strong>{s.label} · {formatDay(s.startsAt)}, {sessionTime(s)}</strong><span>{[s.psychologist.name, s.helpWith, MODES[s.mode]].filter(Boolean).join(' · ')}</span></span>
+            <span className="list-row__text"><strong>{s.label} · {formatDay(s.startsAt)}, {sessionTime(s)}</strong><span>{[s.psychologist.name, s.helpWith, 'Online'].filter(Boolean).join(' · ')}</span></span>
             <RescheduleButton session={s} onDone={reload} />
           </div>
         ))}
@@ -42,6 +42,8 @@ function Sessions({ data, child, reload }) {
           </div>
         ))}
       </section>
+      <TodoCard todos={todos} />
+      <GoalsCard goals={goals} childName={child.firstName} />
       {booking && <WeeklySlotDialog pkg={pkg} childName={child.firstName} onClose={() => setBooking(false)} onDone={() => { setBooking(false); reload(); }} />}
     </div>
   );

@@ -1,11 +1,14 @@
 // The account pages. Children come from the Supabase "children" table, sessions from "bookings".
 // Row-level security limits both to the parent's own rows.
+import { site } from '../config/site.js';
 import { programs } from '../content/programs.js';
 import { getSession, supabase } from '../lib/supabase.js';
 import { ApiError } from './client.js';
 
 const RESCHEDULE_NOTICE_MS = 24 * 60 * 60 * 1000;
 const NO_CHILD = 'Your child';
+/** How a counsellor writes that homework is finished. Progress is free text there. */
+const FINISHED = /^\s*(done|completed?|finished|100\s*%)\s*[.!]?\s*$/i;
 /** JSON columns arrive as objects, or as text if the backend stored them that way. */
 function json(value) {
   try {
@@ -26,7 +29,10 @@ export function accountApi(psychologists) {
     return session.user.id;
   }
 
-  /** Soonest first. */
+  /**
+   * Soonest first, without cancelled ones. The counsellor website sets bookings.status.
+   * `room` (bookings.session_ref) is the video room, the same id the counsellor's side uses.
+   */
   async function bookings(userId) {
     const { data, error } = await supabase.from('bookings').select('*').eq('user_id', userId);
     if (error) {
@@ -35,12 +41,13 @@ export function accountApi(psychologists) {
     }
     const people = await psychologists();
     return data
+      .filter((row) => row.status !== 'cancelled')
       .map((row) => {
         const about = json(row.about);
         const { name = 'Your psychologist' } = json(row.psychologist);
         const psychologist = people.find((p) => p.id === row.psychologist_id) ?? people.find((p) => p.name === name) ?? { id: row.psychologist_id, name, initials: '', fee: null };
         const { from_time: startsAt, to_time: endsAt } = json(row.time);
-        return { id: String(row.id), childId: row.child_id ?? null, startsAt, endsAt: Number.isNaN(Date.parse(endsAt)) ? null : endsAt, helpWith: row.help_with ?? '', about, psychologist, mode: row.mode };
+        return { id: String(row.id), childId: row.child_id ?? null, startsAt, endsAt: Number.isNaN(Date.parse(endsAt)) ? null : endsAt, helpWith: row.help_with ?? '', about, psychologist, room: row.session_ref ?? null, closed: row.status === 'done' || row.status === 'noshow' };
       })
       .filter((b) => {
         const valid = !Number.isNaN(Date.parse(b.startsAt));
@@ -108,23 +115,60 @@ export function accountApi(psychologists) {
     };
   }
 
+  /**
+   * The goals and homework the child's counsellor shares, from the counsellor website's client_records.
+   * Empty if they can't be read, so the sessions still show.
+   */
+  async function childPlan(kid) {
+    const [userId, { data, error }] = await Promise.all([ownId(), supabase.rpc('family_plans')]);
+    if (error) {
+      console.error('Could not read goals and homework. Has the counsellor project’s latest supabase/setup.sql been run?', error);
+      return { goals: [], todos: [] };
+    }
+    // A record belongs to the child, or to the parent's account when the booking wasn't linked to a child.
+    const ids = new Set([kid.id, ...kid.bookings.map((b) => b.childId ?? userId)]);
+    const plans = data.filter((p) => ids.has(p.client_id));
+    return {
+      goals: plans.flatMap((p) => p.goals).map((g) => ({ id: g.id, title: g.title, forParent: g.who === 'parent', by: g.by || '', percent: Math.min(100, Math.max(0, Number(g.pct) || 0)) })),
+      todos: plans.flatMap((p) => p.activities)
+        .filter((a) => !FINISHED.test(a.done ?? ''))
+        .map((a) => ({ id: a.id, type: 'home_practice', title: a.title, text: [a.who && `For ${a.who}`, a.often, a.due && `Due ${a.due}`, a.done].filter(Boolean).join(' · ') })),
+    };
+  }
+
   async function childSessions(id) {
     const now = Date.now();
-    const all = (await find(id)).bookings.map((b, i) => {
+    const kid = await find(id);
+    const plan = await childPlan(kid);
+    const all = kid.bookings.map((b, i) => {
       const startsIn = Date.parse(b.startsAt) - now;
+      // Upcoming until it ends, so a parent can still join, or rejoin, once it has started.
+      const ends = b.endsAt ? Date.parse(b.endsAt) : Date.parse(b.startsAt) + site.sessionMinutes * 60000;
       return {
-        id: b.id, kind: i ? 'child' : 'first', label: i ? 'Session' : 'First session', startsAt: b.startsAt, endsAt: b.endsAt, helpWith: b.helpWith, mode: b.mode,
-        status: startsIn > 0 ? 'upcoming' : 'completed', psychologist: b.psychologist, canReschedule: startsIn > RESCHEDULE_NOTICE_MS,
+        id: b.id, kind: i ? 'child' : 'first', label: i ? 'Session' : 'First session', startsAt: b.startsAt, endsAt: b.endsAt, helpWith: b.helpWith, room: b.room,
+        status: ends > now && !b.closed ? 'upcoming' : 'completed', psychologist: b.psychologist, canReschedule: startsIn > RESCHEDULE_NOTICE_MS,
       };
     });
-    return { upcoming: all.filter((s) => s.status === 'upcoming'), completed: all.filter((s) => s.status === 'completed').reverse(), package: null };
+    return { upcoming: all.filter((s) => s.status === 'upcoming'), completed: all.filter((s) => s.status === 'completed').reverse(), package: null, ...plan };
+  }
+
+  async function meeting(room) {
+    const found = (await bookings(await ownId())).find((b) => b.room === room);
+    if (!found) throw new ApiError(404, 'NOT_FOUND', 'We couldn’t find this session in your account. It may have been cancelled.');
+    return found;
   }
 
   return {
+    meeting,
     children: async () => (await family()).map(toChild),
     child: async (id) => toChild(await find(id)),
     childSessions,
-    // Recommendations, packages and to-dos aren't stored anywhere yet.
-    childOverview: async (id) => ({ recommendation: null, nextSession: (await childSessions(id)).upcoming[0] ?? null, package: null, todos: [] }),
+    // Recommendations and packages aren't read yet.
+    childOverview: async (id) => {
+      const { upcoming, goals, todos } = await childSessions(id);
+      return { recommendation: null, nextSession: upcoming[0] ?? null, package: null, goals, todos };
+    },
+    // Counsellors have no way to write a note for parents yet.
+    childProgress: async (id) => ({ goals: (await childPlan(await find(id))).goals, notes: [] }),
   };
 }
